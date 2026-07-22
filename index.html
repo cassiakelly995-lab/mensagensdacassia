@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Mensagens Prontas</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0c0c0f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mensagens">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0c0c0f; --panel:#17161a; --panel-2:#1e1c22;
+    --gold:#c9a24b; --gold-soft:#8a7439; --gold-bright:#e8c873;
+    --cream:#ede6d6; --cream-dim:#b8b0a0; --line:#2b2830;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--cream);}
+  body{
+    font-family:'Cormorant Garamond', serif; font-size:18px;
+    padding-bottom:100px; min-height:100vh;
+    background:radial-gradient(1200px 600px at 50% -10%, rgba(201,162,75,0.08), transparent 60%), var(--bg);
+  }
+  h1,h2,.display{ font-family:'Cinzel', serif; letter-spacing:0.03em; }
+  .wrap{ max-width:520px; margin:0 auto; padding:0 18px 10px; }
+  header.top{ display:flex; flex-direction:column; gap:14px; padding:22px 18px 6px; max-width:520px; margin:0 auto; }
+  header.top .brand small{ color:var(--gold-soft); font-family:'Cinzel',serif; font-size:11px; letter-spacing:0.18em; text-transform:uppercase;}
+  header.top h1{ margin:2px 0 0; font-size:24px; color:var(--gold-bright); font-weight:600; }
+
+  .search-row{ display:flex; gap:8px; }
+  input, select, textarea{
+    background:#111014; border:1px solid var(--line); color:var(--cream);
+    border-radius:10px; padding:11px 12px; font-family:'Cormorant Garamond',serif; font-size:17px; width:100%;
+  }
+  input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--gold-soft); }
+  .fav-toggle{
+    flex-shrink:0; width:46px; height:46px; border-radius:10px; border:1px solid var(--line);
+    background:#111014; color:var(--gold-soft); font-size:19px; cursor:pointer;
+  }
+  .fav-toggle.on{ background:var(--gold); border-color:var(--gold); color:#141014; }
+
+  .tabs{ display:flex; gap:8px; overflow-x:auto; padding:14px 18px 8px; max-width:520px; margin:0 auto; scrollbar-width:none; }
+  .tabs::-webkit-scrollbar{ display:none; }
+  .tab{
+    flex-shrink:0; padding:9px 16px; border-radius:20px; border:1px solid var(--line);
+    color:var(--cream-dim); font-family:'Cinzel',serif; font-size:13px; letter-spacing:0.04em;
+    cursor:pointer; white-space:nowrap; background:transparent;
+  }
+  .tab.active{ background:var(--gold); border-color:var(--gold); color:#141014; font-weight:600; }
+
+  .msg-list{ display:flex; flex-direction:column; gap:12px; margin-top:6px; }
+  .msg-card{
+    background:linear-gradient(180deg, var(--panel), var(--panel-2));
+    border:1px solid var(--line); border-radius:14px; padding:16px;
+    box-shadow:0 6px 18px rgba(0,0,0,0.22);
+  }
+  .msg-card p{ margin:0 0 12px; font-size:18px; line-height:1.5; color:var(--cream); }
+  .msg-card .tagline{ font-size:11px; color:var(--gold-soft); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:8px; font-family:'Cinzel',serif; }
+  .msg-actions{ display:flex; gap:8px; flex-wrap:wrap; }
+  .msg-actions button{
+    flex:1; min-width:80px; padding:9px 10px; border-radius:9px; border:1px solid var(--line);
+    background:#111014; color:var(--cream-dim); font-family:'Cormorant Garamond',serif; font-size:14px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:5px;
+  }
+  .msg-actions button.primary{ background:linear-gradient(135deg, var(--gold-soft), var(--gold)); color:#141014; border:none; font-weight:600; }
+  .msg-actions button.star.on{ color:var(--gold-bright); border-color:var(--gold-soft); }
+  .msg-actions button.danger{ color:#ab6b64; }
+
+  .empty{ text-align:center; color:var(--cream-dim); font-style:italic; padding:40px 10px; }
+
+  .fab{
+    position:fixed; bottom:24px; right:20px; z-index:15;
+    width:58px; height:58px; border-radius:50%; border:none;
+    background:linear-gradient(135deg, var(--gold-soft), var(--gold)); color:#141014;
+    font-size:26px; box-shadow:0 8px 20px rgba(0,0,0,0.4); cursor:pointer;
+  }
+
+  .toast{
+    position:fixed; bottom:96px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--gold); color:#141014; padding:10px 20px; border-radius:20px;
+    font-family:'Cinzel',serif; font-size:13px; letter-spacing:0.06em; opacity:0; pointer-events:none;
+    transition:all .3s ease; z-index:60;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  .modal-overlay{ position:fixed; inset:0; background:rgba(0,0,0,0.6); display:none; align-items:flex-end; justify-content:center; z-index:50; }
+  .modal-overlay.open{ display:flex; }
+  .modal{ background:var(--panel-2); border:1px solid var(--line); border-radius:16px 16px 0 0; padding:22px 18px 26px; width:100%; max-width:520px; max-height:85vh; overflow-y:auto; }
+  .modal h2{ margin-top:0; font-size:18px; color:var(--gold-bright); }
+  .close-x{ float:right; background:none;border:none;color:var(--cream-dim);font-size:20px;cursor:pointer;}
+  label{ display:block; font-size:13px; color:var(--cream-dim); margin:10px 0 5px; }
+  button.primary-full{
+    width:100%; margin-top:14px; padding:13px; border:none; border-radius:10px;
+    background:linear-gradient(135deg, var(--gold-soft), var(--gold)); color:#141014;
+    font-family:'Cinzel',serif; font-weight:600; font-size:14px; letter-spacing:0.08em; text-transform:uppercase; cursor:pointer;
+  }
+  ::-webkit-scrollbar{ width:6px; }
+  ::-webkit-scrollbar-thumb{ background:var(--line); border-radius:3px; }
+  @media (prefers-reduced-motion: reduce){ *{ animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <small>Palavras para</small>
+    <h1>Enviar com Carinho</h1>
+  </div>
+  <div class="search-row">
+    <input type="text" id="searchInput" placeholder="Buscar mensagem...">
+    <button class="fav-toggle" id="favToggle" onclick="toggleFavFilter()" title="Só favoritas">★</button>
+  </div>
+</header>
+
+<div class="tabs" id="tabs"></div>
+
+<div class="wrap">
+  <div class="msg-list" id="msgList"></div>
+</div>
+
+<button class="fab" onclick="openAddModal()">+</button>
+<div class="toast" id="toast"></div>
+
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <button class="close-x" onclick="closeModal('addModal')">✕</button>
+    <h2 id="modalTitle">Nova mensagem</h2>
+    <label for="newCat">Categoria</label>
+    <select id="newCat"></select>
+    <label for="newText">Mensagem</label>
+    <textarea id="newText" rows="4" placeholder="Escreva sua mensagem..."></textarea>
+    <button class="primary-full" onclick="saveCustomMessage()">Salvar mensagem</button>
+  </div>
+</div>
+
+<script>
+/* ---------- Data ---------- */
+const CATEGORIES = [
+  {key:'amor', label:'Amor'},
+  {key:'reflexao', label:'Reflexão'},
+  {key:'bomdia', label:'Bom dia / Fé'},
+  {key:'motivacional', label:'Motivacional'},
+  {key:'amizade', label:'Amizade'}
+];
+
+const DEFAULT_MESSAGES = [
+  // AMOR
+  {id:'amor-1', cat:'amor', text:'Só de pensar em você, meu dia já fica mais leve.'},
+  {id:'amor-2', cat:'amor', text:'Queria que você soubesse o tanto que sua presença faz diferença na minha vida.'},
+  {id:'amor-3', cat:'amor', text:'Com você do meu lado, até os dias difíceis parecem mais fáceis de atravessar.'},
+  {id:'amor-4', cat:'amor', text:'Você é aquele tipo de pessoa que a gente tem sorte de encontrar uma vez na vida.'},
+  {id:'amor-5', cat:'amor', text:'Escolho você de novo hoje, e escolheria de novo amanhã.'},
+  {id:'amor-6', cat:'amor', text:'Seu jeito de cuidar de mim, mesmo sem perceber, é um dos meus lugares favoritos no mundo.'},
+  {id:'amor-7', cat:'amor', text:'Não precisava de um motivo especial pra dizer que te amo — só precisava dizer.'},
+  {id:'amor-8', cat:'amor', text:'Cada dia ao seu lado é um dia que eu não trocaria por nada.'},
+  {id:'amor-9', cat:'amor', text:'Você trouxe cor pra partes de mim que eu nem sabia que estavam apagadas.'},
+  {id:'amor-10', cat:'amor', text:'Obrigada por existir do jeitinho que você é, sem precisar ser diferente.'},
+  {id:'amor-11', cat:'amor', text:'Meu lugar favorito continua sendo perto de você.'},
+  {id:'amor-12', cat:'amor', text:'Às vezes paro só pra agradecer por você ter entrado na minha vida.'},
+  {id:'amor-13', cat:'amor', text:'Com você aprendi que amor também é paz, não só intensidade.'},
+  {id:'amor-14', cat:'amor', text:'Você é o motivo de eu acreditar que coisas boas ainda acontecem.'},
+  {id:'amor-15', cat:'amor', text:'Se hoje eu pudesse escolher qualquer lugar do mundo, ainda escolheria estar perto de você.'},
+
+  // REFLEXÃO
+  {id:'ref-1', cat:'reflexao', text:'Nem toda batalha precisa ser vencida hoje. Algumas só precisam ser atravessadas com calma.'},
+  {id:'ref-2', cat:'reflexao', text:'Você não precisa ter todas as respostas agora. Só precisa dar o próximo passo.'},
+  {id:'ref-3', cat:'reflexao', text:'Existe uma força enorme em admitir que você está cansado e ainda assim continuar tentando.'},
+  {id:'ref-4', cat:'reflexao', text:'Crescer dói às vezes, mas ficar parado dói mais no longo prazo.'},
+  {id:'ref-5', cat:'reflexao', text:'Nem tudo que parece o fim é, de fato, o fim — às vezes é só uma pausa necessária.'},
+  {id:'ref-6', cat:'reflexao', text:'Você já superou 100% dos seus piores dias até agora. Isso já diz muito sobre sua força.'},
+  {id:'ref-7', cat:'reflexao', text:'Cuidar de si mesmo não é egoísmo, é manutenção necessária.'},
+  {id:'ref-8', cat:'reflexao', text:'As pessoas que mais nos ensinam nem sempre são as mais fáceis de conviver — mas são as mais importantes.'},
+  {id:'ref-9', cat:'reflexao', text:'É certo mudar de ideia. É certo mudar de caminho. Isso não te torna menos capaz.'},
+  {id:'ref-10', cat:'reflexao', text:'Talvez o que você chama de atraso seja, na verdade, o tempo certo se revelando.'},
+  {id:'ref-11', cat:'reflexao', text:'Ser gentil com quem você foi ontem é o primeiro passo pra ser melhor amanhã.'},
+  {id:'ref-12', cat:'reflexao', text:'Nem toda pressa é progresso, e nem toda calma é preguiça.'},
+  {id:'ref-13', cat:'reflexao', text:'O silêncio às vezes ensina mais do que qualquer conselho.'},
+  {id:'ref-14', cat:'reflexao', text:'Você não precisa se explicar pra quem só quer te ver errar.'},
+  {id:'ref-15', cat:'reflexao', text:'Plantar sem ver o fruto imediato também é um ato de fé em si mesmo.'},
+
+  // BOM DIA / FÉ
+  {id:'bd-1', cat:'bomdia', text:'Bom dia! Que hoje seja mais leve do que ontem e mais gentil do que você espera.'},
+  {id:'bd-2', cat:'bomdia', text:'Bom dia! Deus está cuidando dos detalhes que você nem percebeu ainda.'},
+  {id:'bd-3', cat:'bomdia', text:'Que a paz chegue antes da pressa hoje. Bom dia!'},
+  {id:'bd-4', cat:'bomdia', text:'Bom dia! Nem tudo precisa ser resolvido hoje — só precisa ser vivido com fé.'},
+  {id:'bd-5', cat:'bomdia', text:'Que você lembre hoje que já venceu muita coisa até chegar aqui. Bom dia!'},
+  {id:'bd-6', cat:'bomdia', text:'Bom dia! Que a gratidão venha antes da reclamação.'},
+  {id:'bd-7', cat:'bomdia', text:'Um novo dia é uma nova chance — de recomeçar, de agradecer, de confiar. Bom dia!'},
+  {id:'bd-8', cat:'bomdia', text:'Bom dia! Descanse na certeza de que você não está caminhando sozinho.'},
+  {id:'bd-9', cat:'bomdia', text:'Que hoje você encontre motivos pra sorrir mesmo nas coisas pequenas. Bom dia!'},
+  {id:'bd-10', cat:'bomdia', text:'Bom dia! Deus conhece o seu esforço, mesmo quando ninguém mais vê.'},
+  {id:'bd-11', cat:'bomdia', text:'Que a sua fé seja maior que a sua ansiedade hoje. Bom dia!'},
+  {id:'bd-12', cat:'bomdia', text:'Bom dia! Respire fundo, agradeça por mais um dia e siga com coragem.'},
+  {id:'bd-13', cat:'bomdia', text:'Que você sinta hoje que está exatamente onde precisa estar. Bom dia!'},
+  {id:'bd-14', cat:'bomdia', text:'Bom dia! Nem toda demora é atraso — às vezes é cuidado.'},
+  {id:'bd-15', cat:'bomdia', text:'Que a paz de Deus guarde seu coração e sua mente hoje. Bom dia!'},
+
+  // MOTIVACIONAL
+  {id:'mot-1', cat:'motivacional', text:'Você é mais capaz do que o medo tenta te convencer.'},
+  {id:'mot-2', cat:'motivacional', text:'Cada pequeno passo de hoje é construção pra quem você quer ser amanhã.'},
+  {id:'mot-3', cat:'motivacional', text:'Desistir é mais fácil, mas continuar é o que constrói história.'},
+  {id:'mot-4', cat:'motivacional', text:'Você já começou — e começar já é a parte mais difícil.'},
+  {id:'mot-5', cat:'motivacional', text:'Ninguém disse que seria fácil, mas também ninguém disse que você não conseguiria.'},
+  {id:'mot-6', cat:'motivacional', text:'Foco no progresso, não na perfeição.'},
+  {id:'mot-7', cat:'motivacional', text:'Sua dedicação de hoje é o resultado que você vai comemorar amanhã.'},
+  {id:'mot-8', cat:'motivacional', text:'Não compare seu capítulo 3 com o capítulo 20 de outra pessoa.'},
+  {id:'mot-9', cat:'motivacional', text:'Você não precisa ver o caminho inteiro, só o próximo passo.'},
+  {id:'mot-10', cat:'motivacional', text:'Toda conquista grande começou parecendo impossível demais.'},
+  {id:'mot-11', cat:'motivacional', text:'Confia no processo — inclusive nos dias em que ele parece lento demais.'},
+  {id:'mot-12', cat:'motivacional', text:'Sua persistência vale mais que qualquer talento natural.'},
+  {id:'mot-13', cat:'motivacional', text:'Você é resultado de todas as vezes que quase desistiu e não desistiu.'},
+  {id:'mot-14', cat:'motivacional', text:'Grandes mudanças começam com decisões pequenas e repetidas.'},
+  {id:'mot-15', cat:'motivacional', text:'Continue. O resultado ainda não apareceu, mas o esforço já está valendo.'},
+
+  // AMIZADE
+  {id:'ami-1', cat:'amizade', text:'Só passando pra lembrar que você é um presente na minha vida.'},
+  {id:'ami-2', cat:'amizade', text:'Amizade de verdade é rara, e a sua com certeza é dessas.'},
+  {id:'ami-3', cat:'amizade', text:'Obrigada por ser esse tipo de amigo que a gente não precisa explicar tudo.'},
+  {id:'ami-4', cat:'amizade', text:'Com você do lado, até os perrengues viram histórias engraçadas depois.'},
+  {id:'ami-5', cat:'amizade', text:'Você faz parte da lista de coisas boas que a vida me deu.'},
+  {id:'ami-6', cat:'amizade', text:'Que sorte a minha ter alguém como você por perto.'},
+  {id:'ami-7', cat:'amizade', text:'Amigo de verdade é aquele que fica, mesmo quando a gente some um pouco.'},
+  {id:'ami-8', cat:'amizade', text:'Só queria lembrar você o quanto sua amizade importa pra mim.'},
+  {id:'ami-9', cat:'amizade', text:'Obrigada por todas as vezes que você apareceu sem eu nem pedir.'},
+  {id:'ami-10', cat:'amizade', text:'Nossa amizade é daquelas que resistem à distância e ao tempo.'},
+  {id:'ami-11', cat:'amizade', text:'Você tem o dom de fazer qualquer dia ruim ficar mais leve.'},
+  {id:'ami-12', cat:'amizade', text:'Sua amizade é um dos meus portos seguros.'},
+  {id:'ami-13', cat:'amizade', text:'Quero envelhecer tendo você por perto pra rir das nossas histórias.'},
+  {id:'ami-14', cat:'amizade', text:'Amigo bom é raridade — e eu tenho sorte de ter você.'},
+  {id:'ami-15', cat:'amizade', text:'Só passando pra dizer: você é muito especial pra mim.'}
+];
+
+/* ---------- Storage ---------- */
+const DB_KEY = 'mensagens_app_data_v1';
+function loadDB(){
+  const raw = localStorage.getItem(DB_KEY);
+  if(raw){ try{ return JSON.parse(raw); }catch(e){} }
+  return { custom:[], favorites:[] };
+}
+function saveDB(){ localStorage.setItem(DB_KEY, JSON.stringify(DB)); }
+let DB = loadDB();
+
+/* ---------- State ---------- */
+let activeTab = 'todas';
+let favOnly = false;
+let searchTerm = '';
+
+/* ---------- Render tabs ---------- */
+function renderTabs(){
+  const tabsEl = document.getElementById('tabs');
+  const all = [{key:'todas', label:'Todas'}, ...CATEGORIES];
+  tabsEl.innerHTML = all.map(c=>
+    `<button class="tab ${activeTab===c.key?'active':''}" onclick="setTab('${c.key}')">${c.label}</button>`
+  ).join('');
+}
+function setTab(key){ activeTab = key; renderTabs(); renderList(); }
+function toggleFavFilter(){
+  favOnly = !favOnly;
+  document.getElementById('favToggle').classList.toggle('on', favOnly);
+  renderList();
+}
+
+/* ---------- Combine messages ---------- */
+function allMessages(){
+  const defaults = DEFAULT_MESSAGES.map(m=>({...m, custom:false}));
+  const customs = DB.custom.map(m=>({...m, custom:true}));
+  return [...defaults, ...customs];
+}
+function isFav(id){ return DB.favorites.includes(id); }
+function toggleFav(id){
+  const idx = DB.favorites.indexOf(id);
+  if(idx>=0) DB.favorites.splice(idx,1); else DB.favorites.push(id);
+  saveDB(); renderList();
+}
+
+/* ---------- Render list ---------- */
+function catLabel(key){ const c = CATEGORIES.find(c=>c.key===key); return c ? c.label : key; }
+
+function renderList(){
+  const list = document.getElementById('msgList');
+  let items = allMessages();
+  if(activeTab !== 'todas') items = items.filter(m=>m.cat===activeTab);
+  if(favOnly) items = items.filter(m=>isFav(m.id));
+  if(searchTerm.trim()){
+    const t = searchTerm.toLowerCase();
+    items = items.filter(m=>m.text.toLowerCase().includes(t));
+  }
+  if(!items.length){
+    list.innerHTML = '<div class="empty">Nenhuma mensagem encontrada por aqui.</div>';
+    return;
+  }
+  list.innerHTML = items.map(m=>`
+    <div class="msg-card">
+      <div class="tagline">${catLabel(m.cat)}${m.custom?' · sua mensagem':''}</div>
+      <p>${escapeHtml(m.text)}</p>
+      <div class="msg-actions">
+        <button class="primary" onclick="copyMessage('${m.id}')">Copiar</button>
+        <button onclick="shareMessage('${m.id}')">Enviar</button>
+        <button class="star ${isFav(m.id)?'on':''}" onclick="toggleFav('${m.id}')">${isFav(m.id)?'★':'☆'}</button>
+        ${m.custom ? `<button class="danger" onclick="deleteCustom('${m.id}')">Excluir</button>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+function getMessageById(id){ return allMessages().find(m=>m.id===id); }
+
+/* ---------- Actions ---------- */
+function copyMessage(id){
+  const m = getMessageById(id);
+  if(!m) return;
+  navigator.clipboard.writeText(m.text).then(()=>showToast('Copiado!')).catch(()=>{
+    const ta = document.createElement('textarea');
+    ta.value = m.text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    showToast('Copiado!');
+  });
+}
+function shareMessage(id){
+  const m = getMessageById(id);
+  if(!m) return;
+  if(navigator.share){
+    navigator.share({ text: m.text }).catch(()=>{});
+  } else {
+    window.open('https://wa.me/?text='+encodeURIComponent(m.text), '_blank');
+  }
+}
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=> t.classList.remove('show'), 1600);
+}
+
+/* ---------- Custom messages ---------- */
+function openAddModal(){
+  const sel = document.getElementById('newCat');
+  sel.innerHTML = CATEGORIES.map(c=>`<option value="${c.key}">${c.label}</option>`).join('');
+  document.getElementById('newText').value = '';
+  document.getElementById('modalTitle').textContent = 'Nova mensagem';
+  openModal('addModal');
+}
+function saveCustomMessage(){
+  const cat = document.getElementById('newCat').value;
+  const text = document.getElementById('newText').value.trim();
+  if(!text){ alert('Escreva uma mensagem antes de salvar.'); return; }
+  DB.custom.push({ id:'custom-'+Date.now(), cat, text });
+  saveDB();
+  closeModal('addModal');
+  renderList();
+}
+function deleteCustom(id){
+  if(!confirm('Excluir esta mensagem?')) return;
+  DB.custom = DB.custom.filter(m=>m.id!==id);
+  DB.favorites = DB.favorites.filter(f=>f!==id);
+  saveDB(); renderList();
+}
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+/* ---------- PWA ---------- */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+
+/* ---------- Init ---------- */
+document.getElementById('searchInput').addEventListener('input', e=>{
+  searchTerm = e.target.value;
+  renderList();
+});
+renderTabs();
+renderList();
+</script>
+</body>
+</html>
